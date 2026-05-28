@@ -9,6 +9,9 @@ import NotebookDashboard from "../pages/NotebookDashboard";
 import TopicDashboard from "../pages/TopicDashboard";
 import ResourceViewerPage from "../pages/ResourceViewerPage";
 import GraphViewPage from "../pages/GraphViewPage";
+import TutorSetup from "../components/tutor/TutorSetup";
+import TutorSession from "../components/tutor/TutorSession";
+import KnowledgeGraph from "../components/knowledge/KnowledgeGraph";
 
 const router = createBrowserRouter([
   {
@@ -51,7 +54,31 @@ const router = createBrowserRouter([
       },
       {
         path: "graph-view",
-        element: <GraphViewPage />,
+        element: <KnowledgeGraph />,
+      },
+    ],
+  },
+  {
+    path: "/tutor",
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: "setup",
+        element: <TutorSetup />,
+      },
+      {
+        path: ":sessionId",
+        element: <TutorSession />,
+      },
+    ],
+  },
+  {
+    path: "/knowledge-graph",
+    element: <ProtectedRoute />,
+    children: [
+      {
+        index: true,
+        element: <KnowledgeGraph />,
       },
     ],
   },

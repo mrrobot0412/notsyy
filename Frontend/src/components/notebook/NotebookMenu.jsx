@@ -4,6 +4,8 @@ import { PlusIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { assets } from '../../assets/assets';
 import { LuNotebook } from "react-icons/lu";
 import { FaAngleDown } from "react-icons/fa";
+import { BsBook } from "react-icons/bs";
+import { BsDiagram3 } from "react-icons/bs";
 
 const NotebookMenu = ({ notebook, topics = [], loading, onAddTopicClick }) => {
   const navigate = useNavigate();
@@ -36,6 +38,22 @@ const NotebookMenu = ({ notebook, topics = [], loading, onAddTopicClick }) => {
         >
           <PlusIcon className="w-5 h-5" />
           Add New Topic
+        </button>
+
+        <button
+          onClick={() => navigate("/tutor/setup")}
+          className="flex bg-secondary items-center gap-2 w-full p-4 text-sm font-medium text-base-white hover:bg-secondary-hover rounded-lg transition-colors mt-2"
+        >
+          <BsBook className="w-5 h-5" />
+          Tutor Mode
+        </button>
+
+        <button
+          onClick={() => navigate("/knowledge-graph")}
+          className="flex bg-primary/80 items-center gap-2 w-full p-4 text-sm font-medium text-base-white hover:bg-primary/90 rounded-lg transition-colors mt-2"
+        >
+          <BsDiagram3 className="w-5 h-5" />
+          Knowledge Graph
         </button>
 
         <div className="w-full h-4 mt-4">

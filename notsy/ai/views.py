@@ -2,7 +2,15 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from . import utils
+from .agents import PlannerAgent, TeacherAgent, QuizAgent, EvaluatorAgent, StudySessionAgent
 import json
+
+# Initialize agents
+planner_agent = PlannerAgent()
+teacher_agent = TeacherAgent()
+quiz_agent = QuizAgent()
+evaluator_agent = EvaluatorAgent()
+session_agent = StudySessionAgent()
 
 # Create your views here.
 
@@ -144,6 +152,8 @@ class makeNotes(APIView):
         topic_id = request.data.get('topicId')
         user_id = request.data.get('userId')
 
+        if topic_id is None:
+            return Response({"error": "No topicId provided."}, status=status.HTTP_400_BAD_REQUEST)
         if messages is None or summary is None:
             return Response({"error": "No messages or summary provided."}, status=status.HTTP_400_BAD_REQUEST)
         if len(messages) % 2 != 0:
@@ -184,6 +194,8 @@ class makeFlashCards(APIView):
         topic_id = request.data.get('topicId')
         user_id = request.data.get('userId')
 
+        if topic_id is None:
+            return Response({"error": "No topicId provided."}, status=status.HTTP_400_BAD_REQUEST)
         if messages is None or summary is None:
             return Response({"error": "No messages or summary provided."}, status=status.HTTP_400_BAD_REQUEST)
         if len(messages) % 2 != 0:
@@ -224,6 +236,8 @@ class makeQuizCards(APIView):
         topic_id = request.data.get('topicId')
         user_id = request.data.get('userId')
 
+        if topic_id is None:
+            return Response({"error": "No topicId provided."}, status=status.HTTP_400_BAD_REQUEST)
         if messages is None or summary is None:
             return Response({"error": "No messages or summary provided."}, status=status.HTTP_400_BAD_REQUEST)
         if len(messages) % 2 != 0:
@@ -472,3 +486,114 @@ class addNode(APIView):
             "updatedGraph": old_graph,
             node_id_str: edges.get(node_id_str, [])
         }, status=status.HTTP_200_OK)
+
+class plannerAgent(APIView):
+    def post(self, request):
+        weak_topics = request.data.get('weak_topics', [])
+        available_minutes = request.data.get('available_minutes')
+
+        if not weak_topics:
+            return Response({"error": "No weak topics provided"}, status=status.HTTP_400_BAD_REQUEST)
+        if not available_minutes:
+            return Response({"error": "No available minutes provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Use LangGraph Planner Agent
+            result = planner_agent.run(
+                weak_topics=weak_topics,
+                available_minutes=available_minutes
+            )
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to generate plan: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class evaluatorAgent(APIView):
+    def post(self, request):
+        responses = request.data.get('responses', [])
+        questions = request.data.get('questions', [])
+        current_topic = request.data.get('current_topic', 'the topic')
+
+        if not responses:
+            return Response({"error": "No responses provided"}, status=status.HTTP_400_BAD_REQUEST)
+        if not questions:
+            return Response({"error": "No questions provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            # Use LangGraph Evaluator Agent
+            result = evaluator_agent.evaluate(
+                topic=current_topic,
+                questions=questions,
+                responses=responses
+            )
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to evaluate: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class teacherAgent(APIView):
+    """LangGraph-powered Teacher Agent endpoint"""
+    def post(self, request):
+        topic = request.data.get('topic', '')
+        message = request.data.get('message', '')
+
+        if not topic:
+            return Response({"error": "No topic provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            result = teacher_agent.teach(topic=topic, message=message)
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to teach: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class quizAgent(APIView):
+    """LangGraph-powered Quiz Agent endpoint"""
+    def post(self, request):
+        topic = request.data.get('topic', '')
+
+        if not topic:
+            return Response({"error": "No topic provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            result = quiz_agent.generate(topic=topic)
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to generate quiz: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class studySessionStart(APIView):
+    """Start a new study session - runs planner + teacher + quiz"""
+    def post(self, request):
+        topic = request.data.get('topic', '')
+
+        if not topic:
+            return Response({"error": "No topic provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            result = session_agent.start_session(topic=topic)
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to start session: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class studySessionAnswer(APIView):
+    """Submit quiz answers and get evaluation, then move to next subtopic"""
+    def post(self, request):
+        topic = request.data.get('topic', '')
+        responses = request.data.get('responses', [])
+        session_id = request.data.get('session_id')
+
+        if not topic:
+            return Response({"error": "No topic provided"}, status=status.HTTP_400_BAD_REQUEST)
+        if not responses:
+            return Response({"error": "No responses provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            result = session_agent.submit_answers(
+                topic=topic,
+                responses=responses,
+                config_id=session_id
+            )
+            return Response(result, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({"error": f"Failed to submit answers: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

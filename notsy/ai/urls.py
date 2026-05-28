@@ -13,4 +13,12 @@ urlpatterns = [
     path('quiz/', makeQuizCards.as_view(), name='Quiz Cards'),
     path('graph/', grapher.as_view(), name='Make Full Graph'),
     path('add_node/', addNode.as_view(), name='Add Node'),
+    # LangGraph Agents
+    path('planner/', plannerAgent.as_view(), name='planner'),
+    path('evaluator/', evaluatorAgent.as_view(), name='evaluator'),
+    path('teacher/', teacherAgent.as_view(), name='teacher'),
+    path('quiz-gen/', quizAgent.as_view(), name='quiz-gen'),
+    # Study Session
+    path('study-session/start/', studySessionStart.as_view(), name='study-session-start'),
+    path('study-session/answer/', studySessionAnswer.as_view(), name='study-session-answer'),
 ]
